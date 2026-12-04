@@ -361,7 +361,7 @@ function process_generators(
         μ_gen,
     )
 end
-
+#=
 function assign_to_stor_matrices!(
     ::EnergyReservoirSoC,
     s::PSY.Device,
@@ -381,7 +381,58 @@ function assign_to_stor_matrices!(
     fill!(chrg_eff_array, PSY.get_efficiency(s).in)
     fill!(dischrg_eff_array, PSY.get_efficiency(s).out)
 end
+=#
+function assign_to_stor_matrices!(
+    formulation::EnergyReservoirSoC,
+    s::PSY.Device,
+    s2p_meta::S2P_metadata,
+    charge_cap_array,
+    discharge_cap_array,
+    energy_cap_array,
+    chrg_eff_array,
+    dischrg_eff_array,
+)
+    ts_name = get_max_active_power(formulation)
+    static_charge_mw = PSY.get_input_active_power_limits(s).max
+    static_discharge_mw = PSY.get_output_active_power_limits(s).max
 
+    if !isnothing(ts_name) && PSY.has_time_series(s, PSY.SingleTimeSeries, ts_name)
+        power_ts = get_pras_array_from_timeseries(s, ts_name)
+        if !(all(power_ts .>= 0))
+            @warn "There are negative values in max active power time series data for $(PSY.get_name(s)). Using zeros for time series data."
+            fill!(charge_cap_array, 0)
+            fill!(discharge_cap_array, 0)
+        else
+            discharge_cap_array .= power_ts
+            if static_discharge_mw > 0 && !isapprox(static_charge_mw, static_discharge_mw)
+                charge_cap_array .= round.(Int, power_ts .* (static_charge_mw / static_discharge_mw))
+            else
+                charge_cap_array .= power_ts
+            end
+        end
+    else
+        if static_charge_mw > 0
+            fill!(charge_cap_array, floor(Int, static_charge_mw))
+        else
+            @warn "Max input active power for $(PSY.get_name(s)) is non-positive. Using zeros for time series data."
+            fill!(charge_cap_array, 0)
+        end
+
+        if static_discharge_mw > 0
+            fill!(discharge_cap_array, floor(Int, static_discharge_mw))
+        else
+            @warn "Max output active power for $(PSY.get_name(s)) is non-positive. Using zeros for time series data."
+            fill!(discharge_cap_array, 0)
+        end
+    end
+
+    fill!(
+        energy_cap_array,
+        floor(Int, PSY.get_storage_level_limits(s).max * PSY.get_storage_capacity(s)),
+    )
+    fill!(chrg_eff_array, PSY.get_efficiency(s).in)
+    fill!(dischrg_eff_array, PSY.get_efficiency(s).out)
+end
 """
     $(TYPEDSIGNATURES)
 

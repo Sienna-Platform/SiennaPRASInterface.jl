@@ -233,16 +233,20 @@ struct EnergyReservoirSoC <: StoragePRAS
     outage_probability::String
     "Name of time series to use for recovery_probability"
     recovery_probability::String
+    "Name of time series to use for max active power"
+    max_active_power::String
 
     function EnergyReservoirSoC(;
         add_default_transition_probabilities=false,
         outage_probability="outage_probability",
         recovery_probability="recovery_probability",
+        max_active_power="max_active_power",
     )
         return new(
             add_default_transition_probabilities,
             outage_probability,
             recovery_probability,
+            max_active_power,
         )
     end
 end
@@ -266,6 +270,13 @@ Get recovery_probability time series name
 """
 function get_recovery_probability(f::StoragePRAS)
     return f.recovery_probability
+end
+
+"""
+Get max active power time series name
+"""
+function get_max_active_power(f::StoragePRAS)
+    return f.max_active_power
 end
 
 """

@@ -361,27 +361,7 @@ function process_generators(
         μ_gen,
     )
 end
-#=
-function assign_to_stor_matrices!(
-    ::EnergyReservoirSoC,
-    s::PSY.Device,
-    s2p_meta::S2P_metadata,
-    charge_cap_array,
-    discharge_cap_array,
-    energy_cap_array,
-    chrg_eff_array,
-    dischrg_eff_array,
-)
-    fill!(charge_cap_array, floor(Int, PSY.get_input_active_power_limits(s).max))
-    fill!(discharge_cap_array, floor(Int, PSY.get_output_active_power_limits(s).max))
-    fill!(
-        energy_cap_array,
-        floor(Int, PSY.get_storage_level_limits(s).max * PSY.get_storage_capacity(s)),
-    )
-    fill!(chrg_eff_array, PSY.get_efficiency(s).in)
-    fill!(dischrg_eff_array, PSY.get_efficiency(s).out)
-end
-=#
+
 function assign_to_stor_matrices!(
     formulation::EnergyReservoirSoC,
     s::PSY.Device,
